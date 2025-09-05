@@ -17,6 +17,7 @@ type User struct {
 	CreatedAt     time.Time `gorm:"autoCreateTime:milli" json:"-"`
 	UpdatedAt     time.Time `gorm:"autoCreateTime:milli;autoUpdateTime:milli" json:"-"`
 	Token         []Token   `gorm:"foreignKey:user_id;references:id" json:"-"`
+	Notes         []Note    `gorm:"foreignKey:OwnerID;references:ID" json:"-"`
 }
 
 func (user *User) BeforeCreate(_ *gorm.DB) error {

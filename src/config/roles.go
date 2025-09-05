@@ -1,8 +1,8 @@
 package config
 
 var allRoles = map[string][]string{
-	"user":  {},
-	"admin": {"getUsers", "manageUsers"},
+	"user":  {"getUsers", "getNotes", "createNotes", "updateNotes", "deleteNotes"},
+	"admin": {"getUsers", "manageUsers", "getNotes", "createNotes", "updateNotes", "deleteNotes"},
 }
 
 var Roles = getKeys(allRoles)

@@ -1,3 +1,5 @@
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
 CREATE TABLE tokens(
     id              UUID            PRIMARY KEY DEFAULT uuid_generate_v4(),
     token           VARCHAR(255)    NOT NULL,

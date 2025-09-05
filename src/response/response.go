@@ -23,6 +23,13 @@ type SuccessWithTokens struct {
 	Tokens  Tokens     `json:"tokens"`
 }
 
+type Success[T any] struct {
+	Code    int    `json:"code"`
+	Status  string `json:"status"`
+	Message string `json:"message"`
+	Results T      `json:"results"`
+}
+
 type SuccessWithPaginate[T any] struct {
 	Code         int    `json:"code"`
 	Status       string `json:"status"`
@@ -32,6 +39,7 @@ type SuccessWithPaginate[T any] struct {
 	Limit        int    `json:"limit"`
 	TotalPages   int64  `json:"total_pages"`
 	TotalResults int64  `json:"total_results"`
+	HasNext      bool   `json:"has_next"`
 }
 
 type ErrorDetails struct {

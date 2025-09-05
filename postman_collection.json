@@ -1,0 +1,939 @@
+{
+  "info": {
+    "name": "Notes Sharing API",
+    "description": "REST API for a Notes Sharing App with JWT authentication, logging, and optional image uploads built with Go, Fiber, and GORM.\n\nImplements user registration & login, CRUD over notes, optional image uploads, and request logging via correlation IDs. All time values are ISO 8601 (UTC).",
+    "version": "1.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "api_version",
+      "value": "v1",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "note_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/health-check",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "health-check"]
+            },
+            "description": "Liveness/Readiness probe for the API service"
+          },
+          "response": []
+        }
+      ],
+      "description": "Service health check endpoints"
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.tokens) {",
+                  "        pm.collectionVariables.set('access_token', response.tokens.access);",
+                  "        pm.collectionVariables.set('refresh_token', response.tokens.refresh);",
+                  "    }",
+                  "    if (response.user) {",
+                  "        pm.collectionVariables.set('user_id', response.user.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane@example.com\",\n  \"password\": \"S3cureP@ssw0rd\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "auth", "register"]
+            },
+            "description": "Register a new user account with name, email, and password"
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.tokens) {",
+                  "        pm.collectionVariables.set('access_token', response.tokens.access);",
+                  "        pm.collectionVariables.set('refresh_token', response.tokens.refresh);",
+                  "    }",
+                  "    if (response.user) {",
+                  "        pm.collectionVariables.set('user_id', response.user.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jane@example.com\",\n  \"password\": \"S3cureP@ssw0rd\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "auth", "login"]
+            },
+            "description": "Authenticate user and obtain JWT access token"
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/auth/logout",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "auth", "logout"]
+            },
+            "description": "Logout user and invalidate refresh token"
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Tokens",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.tokens) {",
+                  "        pm.collectionVariables.set('access_token', response.tokens.access);",
+                  "        pm.collectionVariables.set('refresh_token', response.tokens.refresh);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/auth/refresh-tokens",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "auth", "refresh-tokens"]
+            },
+            "description": "Refresh access token using valid refresh token"
+          },
+          "response": []
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jane@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/auth/forgot-password",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "auth", "forgot-password"]
+            },
+            "description": "Send password reset email to user"
+          },
+          "response": []
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"NewS3cureP@ssw0rd\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/auth/reset-password?token=reset_password_token_here",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "auth", "reset-password"],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "reset_password_token_here",
+                  "description": "Password reset token from email"
+                }
+              ]
+            },
+            "description": "Reset password using token from email"
+          },
+          "response": []
+        },
+        {
+          "name": "Send Verification Email",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/auth/send-verification-email",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "auth", "send-verification-email"]
+            },
+            "description": "Send email verification link to authenticated user"
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/auth/verify-email?token=verification_token_here",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "auth", "verify-email"],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "verification_token_here",
+                  "description": "Email verification token"
+                }
+              ]
+            },
+            "description": "Verify email address using token from email"
+          },
+          "response": []
+        },
+        {
+          "name": "Google OAuth Login",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/auth/google",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "auth", "google"]
+            },
+            "description": "Initiate Google OAuth login flow"
+          },
+          "response": []
+        }
+      ],
+      "description": "User authentication and authorization endpoints"
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Get All Users",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/users?page=1&limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "users"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number (default: 1)"
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page (default: 20, max: 100)"
+                }
+              ]
+            },
+            "description": "Get paginated list of users (requires getUsers permission)"
+          },
+          "response": []
+        },
+        {
+          "name": "Create User",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Smith\",\n  \"email\": \"john.smith@example.com\",\n  \"password\": \"SecurePass123!\",\n  \"role\": \"user\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "users"]
+            },
+            "description": "Create a new user (requires manageUsers permission)"
+          },
+          "response": []
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/users/{{user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "users", "{{user_id}}"]
+            },
+            "description": "Get user details by ID (requires getUsers permission)"
+          },
+          "response": []
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Smith Updated\",\n  \"email\": \"john.updated@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/users/{{user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "users", "{{user_id}}"]
+            },
+            "description": "Update user information (requires manageUsers permission)"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/users/{{user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "users", "{{user_id}}"]
+            },
+            "description": "Delete user account (requires manageUsers permission)"
+          },
+          "response": []
+        }
+      ],
+      "description": "User management endpoints (admin functions)"
+    },
+    {
+      "name": "Notes",
+      "item": [
+        {
+          "name": "List Notes",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/notes?page=1&pageSize=20&q=search",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "notes"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number (default: 1)"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "description": "Items per page (default: 20, max: 100)"
+                },
+                {
+                  "key": "q",
+                  "value": "search",
+                  "description": "Search query for title/body (optional)",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get paginated list of user's notes with optional search"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Note",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.data && response.data.id) {",
+                  "        pm.collectionVariables.set('note_id', response.data.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Trip Ideas\",\n  \"body\": \"Bali, Lombok, Komodo National Park - amazing places to visit in Indonesia. Don't forget to check out the local cuisine and cultural attractions.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/notes",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "notes"]
+            },
+            "description": "Create a new note"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Note by ID",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/notes/{{note_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "notes", "{{note_id}}"]
+            },
+            "description": "Get specific note by ID (user can only access their own notes)"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Note",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated Trip Ideas\",\n  \"body\": \"Bali, Lombok, Komodo National Park, Raja Ampat - amazing places to visit in Indonesia. Don't forget to check out the local cuisine, cultural attractions, and diving spots.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/notes/{{note_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "notes", "{{note_id}}"]
+            },
+            "description": "Update note (partial update supported)"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Note",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/notes/{{note_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "notes", "{{note_id}}"]
+            },
+            "description": "Delete note (user can only delete their own notes)"
+          },
+          "response": []
+        },
+        {
+          "name": "Upload Image to Note",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Image file (JPEG/PNG/WebP, max 5MB)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/{{api_version}}/notes/{{note_id}}/images",
+              "host": ["{{base_url}}"],
+              "path": ["{{api_version}}", "notes", "{{note_id}}", "images"]
+            },
+            "description": "Upload an image for a note (JPEG/PNG/WebP, max 5MB)"
+          },
+          "response": []
+        }
+      ],
+      "description": "Notes CRUD operations and image upload functionality"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Add correlation ID for request tracking",
+          "if (!pm.globals.has('correlation_id')) {",
+          "    pm.globals.set('correlation_id', pm.variables.replaceIn('{{$randomUUID}}'));",
+          "}",
+          "",
+          "// Set correlation ID header",
+          "pm.request.headers.add({",
+          "    key: 'X-Request-ID',",
+          "    value: pm.globals.get('correlation_id')",
+          "});"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Check for correlation ID in response headers",
+          "pm.test('Response should have X-Request-ID header', function () {",
+          "    pm.expect(pm.response.headers.has('X-Request-ID')).to.be.true;",
+          "});",
+          "",
+          "// Check for rate limit headers on applicable endpoints",
+          "if (pm.request.url.path.includes('notes')) {",
+          "    pm.test('Notes endpoints should have rate limit headers', function () {",
+          "        if (pm.response.headers.has('X-RateLimit-Remaining')) {",
+          "            pm.expect(pm.response.headers.get('X-RateLimit-Remaining')).to.match(/^\\d+$/);",
+          "        }",
+          "    });",
+          "}",
+          "",
+          "// Validate response time",
+          "pm.test('Response time should be less than 5000ms', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "});",
+          "",
+          "// Check for proper error response structure",
+          "if (pm.response.code >= 400) {",
+          "    pm.test('Error response should have proper structure', function () {",
+          "        const response = pm.response.json();",
+          "        pm.expect(response).to.have.property('error');",
+          "        pm.expect(response).to.have.property('message');",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ]
+}
