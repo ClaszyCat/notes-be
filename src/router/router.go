@@ -19,9 +19,6 @@ func Routes(app *fiber.App, db *gorm.DB) {
 	authService := service.NewAuthService(db, validate, userService, tokenService)
 	noteService := service.NewNoteService(db, validate)
 
-	// Static file server for uploads
-	app.Static("/uploads", "./uploads")
-
 	v1 := app.Group("/v1")
 
 	HealthCheckRoutes(v1, healthCheckService)

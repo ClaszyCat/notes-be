@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v2"
@@ -174,6 +175,13 @@ func (s *noteService) DeleteNote(c *fiber.Ctx, id string, userID uuid.UUID) erro
 		return err
 	}
 
+	// Delete associated image file if exists
+	if note.ImageURL != nil && *note.ImageURL != "" {
+		filename := filepath.Base(*note.ImageURL)
+		filePath := filepath.Join("uploads", filename)
+		s.deleteImageFileWithRetry(filePath)
+	}
+
 	// Soft delete the note
 	if err := s.DB.WithContext(c.Context()).Delete(&note).Error; err != nil {
 		s.Log.Errorf("Error deleting note: %v", err)
@@ -247,12 +255,9 @@ func (s *noteService) UploadNoteImage(c *fiber.Ctx, id string, userID uuid.UUID,
 
 	// Remove old image if exists
 	if note.ImageURL != nil && *note.ImageURL != "" {
-		// Extract filename from URL and delete the old file
 		oldFilename := filepath.Base(*note.ImageURL)
 		oldFilePath := filepath.Join("uploads", oldFilename)
-		if err := os.Remove(oldFilePath); err != nil {
-			s.Log.Warnf("Failed to delete old image file: %v", err)
-		}
+		s.deleteImageFileWithRetry(oldFilePath)
 	}
 
 	// Update note with new image URL
@@ -262,9 +267,42 @@ func (s *noteService) UploadNoteImage(c *fiber.Ctx, id string, userID uuid.UUID,
 	if err := s.DB.WithContext(c.Context()).Save(&note).Error; err != nil {
 		s.Log.Errorf("Error updating note with image URL: %v", err)
 		// Clean up uploaded file on database error
-		os.Remove(filePath)
+		s.deleteImageFileWithRetry(filePath)
 		return nil, errors.New("failed to update note")
 	}
 
 	return &note, nil
+}
+
+// deleteImageFileWithRetry attempts to delete an image file with retry logic
+// to handle Windows file locking issues
+func (s *noteService) deleteImageFileWithRetry(filePath string) {
+	maxRetries := 3
+	retryDelay := 100 * time.Millisecond
+
+	for i := 0; i < maxRetries; i++ {
+		err := os.Remove(filePath)
+		if err == nil {
+			s.Log.Infof("Successfully deleted image file: %s", filePath)
+			return
+		}
+
+		// Check if file doesn't exist (already deleted or never existed)
+		if os.IsNotExist(err) {
+			s.Log.Debugf("Image file already deleted or doesn't exist: %s", filePath)
+			return
+		}
+
+		// Log the attempt and retry if not the last attempt
+		if i < maxRetries-1 {
+			s.Log.Warnf("Attempt %d failed to delete image file %s: %v. Retrying in %v...", 
+				i+1, filePath, err, retryDelay)
+			time.Sleep(retryDelay)
+			retryDelay *= 2 // Exponential backoff
+		} else {
+			// Final attempt failed, log error but don't fail the entire operation
+			s.Log.Errorf("Failed to delete image file %s after %d attempts: %v. File may need manual cleanup.", 
+				filePath, maxRetries, err)
+		}
+	}
 }
